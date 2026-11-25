@@ -114,6 +114,8 @@ int main (int argc, char **argv)
 
 	if(forcemult==true)
 		{
+			QString	tstr;
+
 			kkterminalqt->queueID=siapp->queueID;
 			kkterminalqt->key=siapp->key;
 			kkterminalqt->shmKey=siapp->shmKey;
@@ -124,10 +126,17 @@ int main (int argc, char **argv)
 			siapp->isMulti=true;
 			shmdt(siapp->queueAddr);
 			shmctl(siapp->shmQueueID,IPC_RMID,NULL);
+
+			if(QFileInfo::exists(QString("%1/.config/KDHedger/%2.conf").arg(getenv("HOME")).arg(PACKAGE_NAME))==true)
+				QFile::copy(QString("%1/.config/KDHedger/%2.conf").arg(getenv("HOME")).arg(PACKAGE_NAME),QString("%1/.config/KDHedger/%2-%3.conf").arg(getenv("HOME")).arg(PACKAGE_NAME).arg(kkterminalqt->key));
+
+			kkterminalqt->application->setApplicationName(QString("%1-%2").arg(PACKAGE_NAME).arg(kkterminalqt->key));
+			tstr=kkterminalqt->application->applicationName();
 			status=kkterminalqt->application->exec();
 			msgctl(siapp->queueID,IPC_RMID,NULL);
 			delete kkterminalqt;
 			delete siapp;
+			prefsClass::cleanTemp(tstr,true);
 			return status;
 		}
 
@@ -154,11 +163,10 @@ int main (int argc, char **argv)
 	kkterminalqt->initApp(argc,argv);
 	kkterminalqt->runCLICommands(siapp->queueID);
 	kill(atoi(siapp->queueAddr),SIGUSR1);
-
 	kkterminalqt->application->setWindowIcon(QIcon(DATADIR "/pixmaps/" PACKAGE ".png"));
-
 	status=kkterminalqt->application->exec();
 
+	prefsClass::cleanTemp(kkterminalqt->application->applicationName());
 	delete kkterminalqt;
 	shmctl(siapp->shmQueueID,IPC_RMID,NULL);
 	msgctl(siapp->queueID,IPC_RMID,NULL);

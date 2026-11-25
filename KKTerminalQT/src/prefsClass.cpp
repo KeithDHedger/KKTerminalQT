@@ -1,6 +1,6 @@
 /*
  *
- * ©K. D. Hedger. Wed  1 Jul 20:38:27 BST 2026 keithdhedger@gmail.com
+ * ©K. D. Hedger. Wed 25 Nov 13:30:51 GMT 2026 keithdhedger@gmail.com
 
  * This file (prefsClass.cpp) is part of KKTerminalQT.
 
@@ -55,6 +55,8 @@ prefsClass::prefsClass(QString pname)
 		this->prefsFileName=qApp->applicationName();
 	else
 		this->prefsFileName=pname;
+
+	this->tempPrefsFileName=QString("%1.temp").arg(this->prefsFileName);
 }
 
 QString prefsClass::bestFontColour(QString colour)
@@ -83,30 +85,37 @@ unsigned long prefsClass::hashFromKey(QString key)
 	return(hash);
 }
 
-void prefsClass::writePrefs(void)
+void prefsClass::writePrefs(bool usereal)
 {
-	QSettings	prefs("KDHedger",this->prefsFileName);
+	QSettings	*prefs=NULL;
+	if(usereal==true)
+		prefs=new QSettings("KDHedger",this->prefsFileName);
+	else
+		prefs=new QSettings("KDHedger",this->tempPrefsFileName);
 
 	for(int j=0;j<this->dialogPrefs.comboBoxCnt;j++)
-		prefs.setValue(this->dialogPrefs.comboBoxesPrefsName[j],this->dialogPrefs.comboBoxes[j]->currentText());
+		prefs->setValue(this->dialogPrefs.comboBoxesPrefsName[j],this->dialogPrefs.comboBoxes[j]->currentText());
 
 	for(int j=0;j<this->dialogPrefs.editBoxCnt;j++)
-		prefs.setValue(this->dialogPrefs.editBoxesPrefsName[j],this->dialogPrefs.editBoxes[j]->text());
+		prefs->setValue(this->dialogPrefs.editBoxesPrefsName[j],this->dialogPrefs.editBoxes[j]->text());
 
 	for(int j=0;j<this->dialogPrefs.checkBoxCnt;j++)
-		prefs.setValue(this->dialogPrefs.checkBoxesPrefsName[j],this->dialogPrefs.checkBoxes[j]->isChecked());
+		prefs->setValue(this->dialogPrefs.checkBoxesPrefsName[j],this->dialogPrefs.checkBoxes[j]->isChecked());
 
 	for(int j=0;j<this->dialogPrefs.colourBoxCnt;j++)
-		prefs.setValue(this->dialogPrefs.colourBoxesPrefsName[j],this->dialogPrefs.colourBoxes[j]->text());
+		prefs->setValue(this->dialogPrefs.colourBoxesPrefsName[j],this->dialogPrefs.colourBoxes[j]->text());
 
 	for(int j=0;j<this->dialogPrefs.fontBoxCnt;j++)
-		prefs.setValue(this->dialogPrefs.fontBoxesPrefsName[j],this->dialogPrefs.fontBoxes[j]->text());
+		prefs->setValue(this->dialogPrefs.fontBoxesPrefsName[j],this->dialogPrefs.fontBoxes[j]->text());
 
 	for(int j=0;j<this->dialogPrefs.fileBoxCnt;j++)
-		prefs.setValue(this->dialogPrefs.fileBoxesPrefsName[j],this->dialogPrefs.fileBoxes[j]->text());
+		prefs->setValue(this->dialogPrefs.fileBoxesPrefsName[j],this->dialogPrefs.fileBoxes[j]->text());
 
 	for(int j=0;j<this->dialogPrefs.spinBoxCnt;j++)
-		prefs.setValue(this->dialogPrefs.spinBoxesPrefsName[j],this->dialogPrefs.spinBoxes[j]->text());
+		prefs->setValue(this->dialogPrefs.spinBoxesPrefsName[j],this->dialogPrefs.spinBoxes[j]->text());
+
+	prefs->setValue("prefsgeometry",this->dialogPrefs.theDialog->saveGeometry());
+	delete prefs;
 }
 
 void prefsClass::writeManualPrefs(void)
@@ -214,26 +223,33 @@ void prefsClass::printCurrentPrefs()
 
 void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 {
-	QWidget					*hbox=NULL;
-	QVBoxLayout				*docvlayout=NULL;
-	QHBoxLayout				*hlayout=NULL;
-	QString					prefsentry;
-	QSettings				defaults("KDHedger",this->prefsFileName);
-	int						j=0;
-	QString					labelstr;
-	QFrame					f;
-	QTabWidget				*tabbar=NULL;
-	QVBoxLayout				*mainvlayout;
+	QWidget		*hbox=NULL;
+	QVBoxLayout	*docvlayout=NULL;
+	QHBoxLayout	*hlayout=NULL;
+	QString		prefsentry;
+	QString		labelstr;
+	QFrame		f;
+	QTabWidget	*tabbar=NULL;
+	QVBoxLayout	*mainvlayout;
+	QSettings	*defaults=NULL;
+	QString		fname=QString("%1/.config/KDHedger/%2.conf").arg(getenv("HOME")).arg(this->tempPrefsFileName);
+	int			j=0;
+
+	if(QFileInfo::exists(fname)==true)
+		defaults=new QSettings("KDHedger",QString("%1").arg(this->tempPrefsFileName));
+	else
+		defaults=new QSettings("KDHedger",QString("%1").arg(this->prefsFileName));
 
 	f.setFrameStyle(QFrame::HLine|QFrame::Plain);
 	this->dialogPrefs.theDialog=new QDialog();
 	this->dialogPrefs.theDialog->setWindowTitle(title);
 
 	mainvlayout=new QVBoxLayout(this->dialogPrefs.theDialog);
+
 	this->bb=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel|QDialogButtonBox::Apply);
 
-	if(defaults.contains("prefsgeometry"))
-		this->dialogPrefs.theDialog->restoreGeometry(defaults.value("prefsgeometry").toByteArray());
+	if(defaults->contains("prefsgeometry"))
+		this->dialogPrefs.theDialog->restoreGeometry(defaults->value("prefsgeometry").toByteArray());
 	else
 		this->dialogPrefs.theDialog->setGeometry(100,100,329,128);
 
@@ -255,7 +271,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 	}
 	else
 		{
-			docvlayout=new QVBoxLayout(this->dialogPrefs.theDialog);
+			docvlayout=new QVBoxLayout;
 			this->dialogPrefs.theDialog->setLayout(mainvlayout);
 			mainvlayout->addLayout(docvlayout);
 		}
@@ -292,7 +308,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 					prefsentry.replace(" ","_");
 					this->dialogPrefs.editBoxesPrefsName[this->dialogPrefs.editBoxCnt]=prefsentry.toLower();
 					j++;
-					this->dialogPrefs.editBoxes[this->dialogPrefs.editBoxCnt]=new QLineEdit(defaults.value(this->dialogPrefs.editBoxesPrefsName[this->dialogPrefs.editBoxCnt],items.at(j)).toString());
+					this->dialogPrefs.editBoxes[this->dialogPrefs.editBoxCnt]=new QLineEdit(defaults->value(this->dialogPrefs.editBoxesPrefsName[this->dialogPrefs.editBoxCnt],items.at(j)).toString());
 					hlayout->addWidget(this->dialogPrefs.editBoxes[this->dialogPrefs.editBoxCnt],RITESTRETCH);
 					docvlayout->addWidget(hbox,0);
 					this->dialogPrefs.editBoxes[this->dialogPrefs.editBoxCnt]->setCursorPosition(0);
@@ -317,7 +333,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 					j++;
 					this->dialogPrefs.spinBoxes[this->dialogPrefs.spinBoxCnt]->setMinimum(items.at(j++).toDouble());
 					this->dialogPrefs.spinBoxes[this->dialogPrefs.spinBoxCnt]->setMaximum(items.at(j++).toDouble());
-					this->dialogPrefs.spinBoxes[this->dialogPrefs.spinBoxCnt]->setValue(defaults.value(this->dialogPrefs.spinBoxesPrefsName[this->dialogPrefs.spinBoxCnt],items.at(j++)).toDouble());	
+					this->dialogPrefs.spinBoxes[this->dialogPrefs.spinBoxCnt]->setValue(defaults->value(this->dialogPrefs.spinBoxesPrefsName[this->dialogPrefs.spinBoxCnt],items.at(j++)).toDouble());	
 					this->dialogPrefs.spinBoxes[this->dialogPrefs.spinBoxCnt]->setSingleStep(items.at(j).toDouble());
 					if(items.at(j).lastIndexOf('.')!=-1)
 						this->dialogPrefs.spinBoxes[this->dialogPrefs.spinBoxCnt]->setDecimals(items.at(j).length()-items.at(j).lastIndexOf('.')-1);
@@ -353,7 +369,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 							j++;
 						}
 					this->dialogPrefs.comboBoxes[this->dialogPrefs.comboBoxCnt]->setCurrentText(defstr);
-					this->dialogPrefs.comboBoxes[this->dialogPrefs.comboBoxCnt]->setCurrentText(defaults.value(this->dialogPrefs.comboBoxesPrefsName[this->dialogPrefs.comboBoxCnt],items.at(j)).toString());
+					this->dialogPrefs.comboBoxes[this->dialogPrefs.comboBoxCnt]->setCurrentText(defaults->value(this->dialogPrefs.comboBoxesPrefsName[this->dialogPrefs.comboBoxCnt],items.at(j)).toString());
 					this->dialogPrefs.comboBoxes[this->dialogPrefs.comboBoxCnt]->setMinimumSize(1,1);
 					hlayout->addWidget(this->dialogPrefs.comboBoxes[this->dialogPrefs.comboBoxCnt],RITESTRETCH);
 					docvlayout->addWidget(hbox);
@@ -375,7 +391,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 					this->dialogPrefs.checkBoxesPrefsName[this->dialogPrefs.checkBoxCnt]=prefsentry.toLower();
 					this->dialogPrefs.checkBoxes[this->dialogPrefs.checkBoxCnt]=new QCheckBox(labelstr);
 					j++;
-					this->dialogPrefs.checkBoxes[this->dialogPrefs.checkBoxCnt]->setChecked(defaults.value(this->dialogPrefs.checkBoxesPrefsName[this->dialogPrefs.checkBoxCnt],items.at(j)).toBool());
+					this->dialogPrefs.checkBoxes[this->dialogPrefs.checkBoxCnt]->setChecked(defaults->value(this->dialogPrefs.checkBoxesPrefsName[this->dialogPrefs.checkBoxCnt],items.at(j)).toBool());
 					hlayout->addWidget(this->dialogPrefs.checkBoxes[this->dialogPrefs.checkBoxCnt],1);
 					docvlayout->addWidget(hbox);
 					this->dialogPrefs.checkBoxCnt++;
@@ -404,7 +420,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 					pb=new QPushButton(QIcon::fromTheme("preferences-desktop-theme"),"");
 					pb->setMaximumWidth(24);
 					hlayout2->addWidget(pb,1);
-					this->dialogPrefs.colourBoxes[this->dialogPrefs.colourBoxCnt]=new QLineEdit(defaults.value(this->dialogPrefs.colourBoxesPrefsName[this->dialogPrefs.colourBoxCnt],items.at(j)).toString());	
+					this->dialogPrefs.colourBoxes[this->dialogPrefs.colourBoxCnt]=new QLineEdit(defaults->value(this->dialogPrefs.colourBoxesPrefsName[this->dialogPrefs.colourBoxCnt],items.at(j)).toString());	
 					this->dialogPrefs.colourBoxes[this->dialogPrefs.colourBoxCnt]->setStyleSheet(QString("background: %1;\ncolor: %2;").arg(this->dialogPrefs.colourBoxes[this->dialogPrefs.colourBoxCnt]->text()).arg(this->bestFontColour(this->dialogPrefs.colourBoxes[this->dialogPrefs.colourBoxCnt]->text())));
 					this->dialogPrefs.colourBoxes[this->dialogPrefs.colourBoxCnt]->update();
 					QObject::connect(pb,&QPushButton::clicked,[this,pb,cbnum=this->dialogPrefs.colourBoxCnt]()
@@ -456,7 +472,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 					pb=new QPushButton(QIcon::fromTheme("preferences-desktop-font"),"");
 					pb->setMaximumWidth(24);
 					hlayout2->addWidget(pb,1);
-					this->dialogPrefs.fontBoxes[this->dialogPrefs.fontBoxCnt]=new QLineEdit(defaults.value(this->dialogPrefs.fontBoxesPrefsName[this->dialogPrefs.fontBoxCnt],items.at(j)).toString());	
+					this->dialogPrefs.fontBoxes[this->dialogPrefs.fontBoxCnt]=new QLineEdit(defaults->value(this->dialogPrefs.fontBoxesPrefsName[this->dialogPrefs.fontBoxCnt],items.at(j)).toString());	
 					font.fromString(this->dialogPrefs.fontBoxes[this->dialogPrefs.fontBoxCnt]->text());
 					this->dialogPrefs.fontBoxes[this->dialogPrefs.fontBoxCnt]->setFont(font);
 					this->dialogPrefs.fontBoxes[this->dialogPrefs.fontBoxCnt]->update();
@@ -509,7 +525,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 					pb=new QPushButton(QIcon::fromTheme("document-open"),"");
 					pb->setMaximumWidth(24);
 					hlayout2->addWidget(pb,1);
-					this->dialogPrefs.fileBoxes[this->dialogPrefs.fileBoxCnt]=new QLineEdit(defaults.value(this->dialogPrefs.fileBoxesPrefsName[this->dialogPrefs.fileBoxCnt],items.at(j)).toString());	
+					this->dialogPrefs.fileBoxes[this->dialogPrefs.fileBoxCnt]=new QLineEdit(defaults->value(this->dialogPrefs.fileBoxesPrefsName[this->dialogPrefs.fileBoxCnt],items.at(j)).toString());	
 					QObject::connect(pb,&QPushButton::clicked,[this,pb,filenum=this->dialogPrefs.fileBoxCnt]()
 						{
 							QString filename=QFileDialog::getOpenFileName(nullptr,"Select File",this->dialogPrefs.fileBoxes[filenum]->text());
@@ -553,7 +569,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 
 					pb->setMaximumWidth(24);
 					hlayout2->addWidget(pb,1);
-					this->dialogPrefs.fileBoxes[this->dialogPrefs.fileBoxCnt]=new QLineEdit(defaults.value(this->dialogPrefs.fileBoxesPrefsName[this->dialogPrefs.fileBoxCnt],items.at(j)).toString());	
+					this->dialogPrefs.fileBoxes[this->dialogPrefs.fileBoxCnt]=new QLineEdit(defaults->value(this->dialogPrefs.fileBoxesPrefsName[this->dialogPrefs.fileBoxCnt],items.at(j)).toString());	
 					QObject::connect(pb,&QPushButton::clicked,[this,pb,foldnum=this->dialogPrefs.fileBoxCnt]()
 						{
 							QString foldername=QFileDialog::getExistingDirectory(nullptr,"Select Folder",this->dialogPrefs.fileBoxes[foldnum]->text(),QFileDialog::ShowDirsOnly);
@@ -596,7 +612,7 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 					pb=new QPushButton(QIcon::fromTheme("document-save"),"");
 					pb->setMaximumWidth(24);
 					hlayout2->addWidget(pb,1);
-					this->dialogPrefs.fileBoxes[this->dialogPrefs.fileBoxCnt]=new QLineEdit(defaults.value(this->dialogPrefs.fileBoxesPrefsName[this->dialogPrefs.fileBoxCnt],items.at(j)).toString());	
+					this->dialogPrefs.fileBoxes[this->dialogPrefs.fileBoxCnt]=new QLineEdit(defaults->value(this->dialogPrefs.fileBoxesPrefsName[this->dialogPrefs.fileBoxCnt],items.at(j)).toString());	
 					QObject::connect(pb,&QPushButton::clicked,[this,pb,filenum=this->dialogPrefs.fileBoxCnt]()
 						{
 							QString filename=QFileDialog::getSaveFileName(this->dialogPrefs.theDialog,"Save File",this->dialogPrefs.fileBoxes[filenum]->text());
@@ -625,22 +641,23 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 
 	QObject::connect(this->bb,&QDialogButtonBox::clicked,[this](QAbstractButton *button)
 		{
+			this->selectedButton=this->bb->standardButton(button);
 			switch(this->bb->standardButton(button))
 				{
 					case QDialogButtonBox::Ok:
 						{
-							QSettings	defaults("KDHedger",this->prefsFileName);
-
-							defaults.setValue("prefsgeometry",this->dialogPrefs.theDialog->saveGeometry());
 							this->dialogPrefs.theDialog->accept();
 							this->dialogPrefs.valid=true;
+							this->writePrefs(false);
 						}
 						break;
 
 					case QDialogButtonBox::Apply:
 						{
 							this->dialogPrefs.valid=true;
-							this->writePrefs();
+							this->dialogPrefs.theDialog->accept();
+							this->writePrefs(true);
+							this->cleanTemp(this->prefsFileName);
 						}			
 						break;
 
@@ -667,7 +684,23 @@ void prefsClass::createDialog(QString title,QStringList items,QSize sze)
 			mainvlayout->addLayout(hbox);
 			mainvlayout->addSpacing(8);
 		}
+	delete defaults;
+}
 
+void prefsClass::cleanTemp(QString str,bool cleanall)
+{
+	if(QFileInfo::exists(QString("%1/.config/KDHedger/%2.temp.conf").arg(getenv("HOME")).arg(str))==true)
+		QFile::remove(QString("%1/.config/KDHedger/%2.temp.conf").arg(getenv("HOME")).arg(str));
+
+	if(cleanall==true)
+		{
+			if(QFileInfo::exists(QString("%1/.config/KDHedger/%2.conf").arg(getenv("HOME")).arg(str))==true)
+				QFile::remove(QString("%1/.config/KDHedger/%2.conf").arg(getenv("HOME")).arg(str));
+		}
+}
+
+void prefsClass::runDialog(void)
+{
 	this->dialogPrefs.theDialog->exec();
 }
 
@@ -701,7 +734,6 @@ bool prefsClass::doCliArgs(int argc,char **argv,option longoptions[])
 				break;
 			if(c=='?' || c=='h')
 				return(false);
-
 
 			ocnt=0;
 			while(longoptions[ocnt].name!=0)

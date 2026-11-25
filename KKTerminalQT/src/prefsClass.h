@@ -1,6 +1,6 @@
 /*
  *
- * ©K. D. Hedger. Wed  1 Jul 20:38:15 BST 2026 keithdhedger@gmail.com
+ * ©K. D. Hedger. Wed 25 Nov 13:31:06 GMT 2026 keithdhedger@gmail.com
 
  * This file (prefsClass.h) is part of KKTerminalQT.
 
@@ -69,11 +69,14 @@ class prefsClass
 		bool					paged=false;
 		QString				opSep="\n";
 		QDialogButtonBox		*bb;
+		QDialogButtonBox::StandardButton	selectedButton;
 		QStringList			extraCliArgs;
 
 		bool					doCliArgs(int argc,char **argv,option longoptions[]);
 		void					createDialog(QString title,QStringList items,QSize sze=QSize(-1,-1));
-		void					writePrefs(void);
+		void					runDialog(void);
+
+		void					writePrefs(bool usereal);
 		void					writeManualPrefs(void);
 		void					writeSinglePref(QString name);
 		void					printCurrentPrefs(void);
@@ -85,10 +88,13 @@ class prefsClass
 		QVariant				addPrefSavedValue(QString name,QVariant qvar);
 		void					appendStrPref(QString name,QString str);
 
+		static void			cleanTemp(QString str,bool cleanall=false);
+
 	protected:
 	private:
-		QString				bestFontColour(QString colour);
 		QString				prefsFileName;
+		QString				tempPrefsFileName;
+		QString				bestFontColour(QString colour);
 		QString				fixPrefName(QString name);
 };
 

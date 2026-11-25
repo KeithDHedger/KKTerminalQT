@@ -192,7 +192,9 @@ void KKTerminalQTClass::buildMainGui(void)
 			themes.sort();
 			prfs<<"combostart"<<THEMEPREFSNAME<<this->theme<<themes<<"comboend"<<"font"<<FONTPREFSNAME<<"Monospace,10,-1,5,50,0,0,0,0,0"<<"check"<<BLINKPREFSNAME<<"0"<<"check"<<CONFIRMPASTEPREFSNAME<<"0"<<"check"<<CLOSETABONEXITPREFSNAME<<"0";
 
-			newprefs.createDialog(PACKAGE_STRING,prfs);
+			//newprefs.createDialog(PACKAGE_STRING,prfs);
+			newprefs.createDialog(this->application->applicationName(),prfs);
+			newprefs.runDialog();
 			if(newprefs.dialogPrefs.valid==true)
 				{
 					
