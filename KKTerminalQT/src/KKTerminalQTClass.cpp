@@ -260,8 +260,10 @@ void KKTerminalQTClass::buildMainGui(void)
 	this->helpMenu->addAction(menuitem);
 	QObject::connect(menuitem,&QAction::triggered,[this]()
 		{
+			QString namehold=this->application->applicationName();
+			this->application->setApplicationName(PACKAGE_NAME);		
 			AboutBoxClass *about=new AboutBoxClass(qApp->activeWindow(),QString("%1/pixmaps/KKTerminalQT.png").arg(this->realDataDir));
-			QFile			file(QString("%1/docs/gpl-3.0.txt").arg(this->realDataDir));
+			QFile	file(QString("%1/docs/gpl-3.0.txt").arg(this->realDataDir));
 							
 			if(file.open(QIODevice::ReadOnly | QIODevice::Text))
 				{
@@ -277,6 +279,7 @@ void KKTerminalQTClass::buildMainGui(void)
 			about->showCreditsButton(true);
 
 			about->runAbout();
+			this->application->setApplicationName(namehold);
 		});
 
 //help
@@ -506,7 +509,7 @@ void KKTerminalQTClass::runCLICommands(int quid)
 					msgsnd(quid,&message,msglen,0);
 
 		}
-
+	this->doTimer();
 }
 
 void KKTerminalQTClass::doTimer(void)
