@@ -116,7 +116,7 @@ void KKTerminalQTClass::buildMainGui(void)
 
 	this->mainWindow=new QMainWindow;
 	this->mainNotebook=new QTabWidget(this->mainWindow);
-	this->menuBar=new QMenuBar;
+	this->menuBar=new QMenuBar(this->mainWindow);
 
 	this->fileMenu=new QMenu("&File",this->menuBar);
 	this->menuBar->addMenu(this->fileMenu);
@@ -482,7 +482,7 @@ void KKTerminalQTClass::runCLICommands(int quid)
 					msglen=snprintf(message.mText,MAXMSGSIZE-1,"%s",qPrintable(this->cliargs.getPrefValue("theme").toStringList().at(j)));
 					message.mType=KKTERMINALQTRELOADTHEME;
 					msgsnd(quid,&message,msglen,0);
-			}
+				}
 		}
 
 	if(this->cliargs.prefsData.contains(this->cliargs.hashFromKey("execcommand")))
@@ -510,6 +510,9 @@ void KKTerminalQTClass::doTimer(void)
 				{
 					switch(buffer.mType)
 						{
+							case KKTERMINALQTHELP:
+								qDebug()<<"do help";
+								break;
 							case KKTERMINALQTEXECCOMM:
 							{
 									this->addTerminal();
@@ -529,7 +532,7 @@ void KKTerminalQTClass::doTimer(void)
 										}
 									this->theme=buffer.mText;
 									this->newprefs.setPrefValue(THEMEPREFSNAME,QString(buffer.mText));
-									this->newprefs.writeSinglePref(THEMEPREFSNAME);
+									//this->newprefs.writeSinglePref(THEMEPREFSNAME);
 								}
 								break;
 							case KKTERMINALQTQUIT:
@@ -614,12 +617,6 @@ void KKTerminalQTClass::initApp(int argc,char** argv)
 		this->mainWindow->setGeometry(100,100,800,400);
 
 	this->mainWindow->setWindowIcon(QIcon(QString("%1/usr/share/pixmaps/KKTerminalQT.png").arg(getenv("APPDIR")))); 
-	//this->checkMessages=new QTimer();
-	//QObject::connect(this->checkMessages,&QTimer::timeout,[this]()
-	//	{
-	//		this->doTimer();
-	//	});
-	//this->checkMessages->start(this->prefsMsgTimer);
 
 	this->mainWindow->show();
 	this->doTimer();

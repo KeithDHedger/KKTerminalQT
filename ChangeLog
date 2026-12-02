@@ -1,4 +1,6 @@
 0.3.2
+Using the --theme option now only sets the theme for this instance.
+Help now outputs available theme names.
 When using -m option setting prefs now only affects that instance.
 Added -x,--execute to cli args, to consume rest of line and run in new tab.
 Improved start up time when using cli commands with -m option.

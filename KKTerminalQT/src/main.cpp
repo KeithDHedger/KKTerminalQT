@@ -85,7 +85,22 @@ int main (int argc, char **argv)
 
 	if(parse==false)
 		{
+			QString		themes;
+			QStringList	sl;
 			fprintf(stderr,"%s",helpText);
+
+			sl=QDir(QString("%1/themes").arg(QString("%1%2").arg(getenv("APPDIR")).arg(DATADIR))).entryList({ "*.colorscheme"}).replaceInStrings(".colorscheme","");
+
+			sl<<QDir(QString("%1/usr/share/qtermwidget6/color-schemes").arg(getenv("APPDIR"))).entryList({ "*.colorscheme"}).replaceInStrings(".colorscheme","");
+
+			sl.sort();
+			themes=sl.join(", ");
+
+			fprintf(stderr,"\nAvailable theme names ( case sensitive ):\n%s.\n",qPrintable(themes));
+
+			delete kkterminalqt;
+			delete napp;
+
 			exit(0);
 		}
 
