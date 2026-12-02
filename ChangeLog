@@ -1,4 +1,5 @@
 0.3.2
+Added appimage to root folder.
 Using the --theme option now only sets the theme for this instance.
 Help now outputs available theme names.
 When using -m option setting prefs now only affects that instance.

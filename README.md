@@ -20,7 +20,7 @@ make install
 
 ```
 
-There is an AppImage in releases supplied 'as is' tested on mint and void.  
+There is now an AppImage in the main directory, tested on mint and void, supplied 'AS IS' use or not, no guarantees.  
 
 **TODO**  
 Add detachable tabs?  

@@ -9,5 +9,6 @@ else
 	sudo mount /dev/nvme0n1p2 /tmp/x
 fi
 
+sudo cp ./*.AppImage /tmp/x/tmp
 sudo xchroot /tmp/x
 sudo umount -fl /tmp/x/
