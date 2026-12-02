@@ -289,7 +289,20 @@ void KKTerminalQTClass::buildMainGui(void)
 			const int	fd=qobject_cast<QTermWidget*>(this->mainNotebook->widget(this->mainNotebook->currentIndex()))->getPtySlaveFd();
 			if(fcntl(fd, F_GETFD) != -1)
 				{
+					QString		themes;
+					QStringList	sl;
+
+					sl=QDir(QString("%1/themes").arg(QString("%1%2").arg(getenv("APPDIR")).arg(DATADIR))).entryList({ "*.colorscheme"}).replaceInStrings(".colorscheme","");
+
+					sl<<QDir(QString("%1/usr/share/qtermwidget6/color-schemes").arg(getenv("APPDIR"))).entryList({ "*.colorscheme"}).replaceInStrings(".colorscheme","");
+
+					sl.sort();
+					themes=sl.join(", ");
+					themes=QString("\nAvailable theme names ( case sensitive ):\n%1.\n").arg(themes);
+
 					write(fd,helpText,strlen(helpText));
+					write(fd,qPrintable(themes),strlen(qPrintable(themes)));
+
 					qobject_cast<QTermWidget*>(this->mainNotebook->widget(this->mainNotebook->currentIndex()))->sendText(QString("\n"));
 				}
 		});
